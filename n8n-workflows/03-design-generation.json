@@ -12,202 +12,460 @@
       "name": "Design Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [250, 300],
+      "position": [
+        250,
+        300
+      ],
       "webhookId": "pod-generate-design"
     },
     {
       "parameters": {
-        "model": "claude-3-5-sonnet-20241022",
-        "messages": {
-          "values": [
+        "method": "POST",
+        "url": "={{ $env.ANTHROPIC_BASE_URL || 'https://api.deepseek.com/anthropic' }}/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
             {
-              "role": "system",
-              "content": "You are an expert prompt engineer for AI image generation. Your task is to enhance user prompts to create stunning, print-ready designs for products like t-shirts, mugs, and posters.\n\nEnhancement guidelines:\n- Add specific art style details (vector, watercolor, minimalist, etc.)\n- Include composition guidance (centered, symmetrical, etc.)\n- Specify color harmony and contrast\n- Add texture and detail descriptions\n- Ensure print-friendly specifications (solid background or transparent)\n- Keep the core concept intact\n\nOutput only the enhanced prompt, nothing else."
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
             },
             {
-              "role": "user",
-              "content": "Enhance this design prompt for print-on-demand: {{ $json.prompt }}"
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
             }
           ]
         },
-        "options": {
-          "maxTokens": 500,
-          "temperature": 0.8
-        }
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $env.ANTHROPIC_MODEL || 'deepseek-chat' }}\",\n  \"max_tokens\": 500,\n  \"temperature\": 0.8,\n  \"system\": \"You are an expert prompt engineer for AI image generation. Your task is to enhance user prompts to create stunning, print-ready designs for products like t-shirts, mugs, and posters.\\n\\nEnhancement guidelines:\\n- Add specific art style details (vector, watercolor, minimalist, etc.)\\n- Include composition guidance (centered, symmetrical, etc.)\\n- Specify color harmony and contrast\\n- Add texture and detail descriptions\\n- Ensure print-friendly specifications (solid background or transparent)\\n- Keep the core concept intact\\n\\nOutput only the enhanced prompt, nothing else.\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify('Enhance this design prompt for print-on-demand: ' + $json.body.prompt) }}\n    }\n  ]\n}",
+        "options": {}
       },
       "id": "enhance-prompt",
       "name": "Enhance Prompt",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.2,
-      "position": [470, 300],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        470,
+        300
+      ],
       "credentials": {
         "anthropicApi": {
-          "id": "anthropic-credentials",
-          "name": "Anthropic API"
+          "id": "poBrG7ece5cDrXMo",
+          "name": "Anthropic account"
         }
       }
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $env.NANOBANANA_MODEL || 'gemini-2.5-flash-image' }}:generateContent",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
             {
               "name": "key",
-              "value": "={{ $credentials.apiKey }}"
+              "value": "={{ $env.NANOBANANA_API_KEY }}"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"Generate an image: {{ $json.enhancedPrompt }}\"\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseModalities\": [\"image\", \"text\"],\n    \"responseMimeType\": \"image/png\"\n  }\n}",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": {{ JSON.stringify('Generate an image: ' + $json.enhancedPrompt) }}\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseModalities\": [\"TEXT\", \"IMAGE\"]\n  }\n}",
         "options": {}
       },
       "id": "generate-image",
       "name": "Generate Image (NanoBanana)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [690, 300],
-      "credentials": {
-        "httpQueryAuth": {
-          "id": "google-api-key",
-          "name": "Google API Key"
-        }
-      }
+      "position": [
+        800,
+        400
+      ]
     },
     {
       "parameters": {
-        "model": "claude-3-5-sonnet-20241022",
-        "messages": {
-          "values": [
+        "method": "POST",
+        "url": "={{ $env.ANTHROPIC_BASE_URL || 'https://api.deepseek.com/anthropic' }}/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
             {
-              "role": "system",
-              "content": "You are a design quality assessor. Rate the design on a scale of 1-10 based on:\n- Visual appeal (2 points)\n- Print readiness (2 points)\n- Composition (2 points)\n- Color harmony (2 points)\n- Commercial viability (2 points)\n\nRespond with JSON: { \"score\": number, \"feedback\": string, \"approved\": boolean }\nApproved = true if score >= 7"
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
             },
             {
-              "role": "user",
-              "content": "Rate this design for print-on-demand use."
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
             }
           ]
         },
-        "options": {
-          "maxTokens": 200
-        }
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{ $env.ANTHROPIC_MODEL || 'deepseek-chat' }}\",\n  \"max_tokens\": 200,\n  \"system\": \"You are a POD design-brief assessor. Rate the enhanced prompt for print-on-demand readiness on a scale of 1-10 based on:\\n- Visual appeal (2 points)\\n- Print readiness (2 points)\\n- Composition (2 points)\\n- Color harmony (2 points)\\n- Commercial viability (2 points)\\n\\nRespond with JSON: { \\\"score\\\": number, \\\"feedback\\\": string, \\\"approved\\\": boolean }\\nApproved = true if score >= 7\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify('Rate this enhanced design prompt for print-on-demand use: ' + $('Enhanced Prompt').item.json.enhancedPrompt) }}\n    }\n  ]\n}",
+        "options": {}
       },
       "id": "quality-check",
       "name": "Quality Check",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.2,
-      "position": [910, 300],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1020,
+        300
+      ],
       "credentials": {
         "anthropicApi": {
-          "id": "anthropic-credentials",
-          "name": "Anthropic API"
+          "id": "poBrG7ece5cDrXMo",
+          "name": "Anthropic account"
         }
       }
     },
     {
       "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
         "operation": "create",
-        "baseId": "={{ $env.AIRTABLE_BASE_ID }}",
-        "tableId": "Designs",
-        "fieldsUi": {
-          "fieldValues": [
-            { "fieldName": "prompt", "fieldValue": "={{ $('Design Trigger').item.json.prompt }}" },
-            { "fieldName": "enhanced_prompt", "fieldValue": "={{ $('Enhance Prompt').item.json.enhancedPrompt }}" },
-            { "fieldName": "image_url", "fieldValue": "={{ $('Generate Image (NanoBanana)').item.json.imageUrl }}" },
-            { "fieldName": "quality_score", "fieldValue": "={{ $json.score }}" },
-            { "fieldName": "status", "fieldValue": "={{ $json.approved ? 'ready' : 'pending' }}" }
-          ]
-        }
+        "base": {
+          "mode": "id",
+          "value": "={{ $env.AIRTABLE_BASE_ID }}"
+        },
+        "table": {
+          "mode": "id",
+          "value": "tblo8Gj8jPvAmo7kH"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "prompt": "={{ $('Design Trigger').item.json.body.prompt }}",
+            "enhanced_prompt": "={{ $('Enhanced Prompt').item.json.enhancedPrompt }}",
+            "image_url": "={{ $('Normalize Image').item.json.imageUrl }}",
+            "quality_score": "={{ $json.score }}",
+            "status": "={{ $json.approved ? 'ready' : 'pending' }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
       },
       "id": "save-to-airtable",
       "name": "Save to Airtable",
       "type": "n8n-nodes-base.airtable",
       "typeVersion": 2,
-      "position": [1130, 300],
+      "position": [
+        1240,
+        300
+      ],
       "credentials": {
         "airtableTokenApi": {
-          "id": "airtable-credentials",
+          "id": "1viJXym0F2Db5ZMK",
           "name": "Airtable Token"
         }
       }
     },
     {
       "parameters": {
-        "channel": "={{ $('Design Trigger').item.json.channelId }}",
-        "text": "Design generated!",
-        "blocksUi": {
-          "blocksValues": [
-            {
-              "type": "section",
-              "text": {
-                "type": "mrkdwn",
-                "text": "*Design Generated* :art:\n\n*Quality Score:* {{ $json.score }}/10\n*Status:* {{ $json.approved ? 'Ready for Review' : 'Needs Improvement' }}"
-              }
-            },
-            {
-              "type": "image",
-              "imageUrl": "={{ $('Generate Image (NanoBanana)').item.json.imageUrl }}",
-              "altText": "Generated Design"
-            },
-            {
-              "type": "actions",
-              "elements": [
-                {
-                  "type": "button",
-                  "text": { "type": "plain_text", "text": "Approve" },
-                  "style": "primary",
-                  "value": "approve_{{ $('Save to Airtable').item.json.id }}"
-                },
-                {
-                  "type": "button",
-                  "text": { "type": "plain_text", "text": "Reject" },
-                  "style": "danger",
-                  "value": "reject_{{ $('Save to Airtable').item.json.id }}"
-                },
-                {
-                  "type": "button",
-                  "text": { "type": "plain_text", "text": "Regenerate" },
-                  "value": "regenerate_{{ $('Save to Airtable').item.json.id }}"
-                }
-              ]
-            }
-          ]
-        }
+        "select": "channel",
+        "channelId": {
+          "mode": "id",
+          "value": "={{ $('Design Trigger').item.json.body.channelId || $env.SLACK_CHANNEL_ID }}"
+        },
+        "messageType": "text",
+        "text": "=*Design Generated* :art:\n\n*Quality Score:* {{ $('Quality Result').item.json.score }}/10\n*Status:* {{ $('Quality Result').item.json.approved ? 'Ready for Review' : 'Needs Improvement' }}\n*Record:* {{ $('Save to Airtable').item.json.id }}\n*Image:* {{ $('Normalize Image').item.json.imageUrl }}"
       },
       "id": "notify-slack",
       "name": "Notify Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.1,
-      "position": [1350, 300],
+      "position": [
+        1350,
+        300
+      ],
       "credentials": {
         "slackApi": {
-          "id": "slack-credentials",
+          "id": "LMW9tbj8yZgBtI6I",
           "name": "Slack API"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst text = item.content && item.content[0] && item.content[0].text ? item.content[0].text : '';\nreturn [{ json: { enhancedPrompt: text.trim() } }];"
+      },
+      "id": "enhanced-prompt",
+      "name": "Enhanced Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $env.IMAGE_PROVIDER || 'fal' }}",
+              "operation": "equal",
+              "value2": "fal"
+            }
+          ]
+        }
+      },
+      "id": "image-provider",
+      "name": "Image Provider",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        690,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $env.IMAGE_PROVIDER || 'fal' }}",
+              "operation": "equal",
+              "value2": "nanobanana"
+            }
+          ]
+        }
+      },
+      "id": "image-provider-fallback",
+      "name": "Image Provider Fallback",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        690,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const prompt = $json.enhancedPrompt || $json.prompt || '';\nif (!prompt) throw new Error('Missing prompt for Pollinations image');\nconst imageUrl = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=1024&height=1024&nologo=true';\nreturn [{ json: { imageUrl } }];"
+      },
+      "id": "generate-image-pollinations",
+      "name": "Generate Image (Pollinations)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://fal.run/{{ $env.FAL_MODEL || 'fal-ai/flux/schnell' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Key {{ $env.FAL_KEY }}"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": {{ JSON.stringify($json.enhancedPrompt) }},\n  \"image_size\": \"square_hd\",\n  \"num_images\": 1\n}",
+        "options": {}
+      },
+      "id": "generate-image-fal",
+      "name": "Generate Image (fal)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nlet imageUrl = item.imageUrl;\nif (!imageUrl && item.images && item.images[0]) imageUrl = item.images[0].url;\nif (!imageUrl && item.candidates && item.candidates[0] && item.candidates[0].content && item.candidates[0].content.parts) {\n  const part = item.candidates[0].content.parts.find(p => p.inlineData);\n  if (part) imageUrl = 'data:' + part.inlineData.mimeType + ';base64,' + part.inlineData.data;\n}\nif (!imageUrl && item.url) imageUrl = item.url;\nreturn [{ json: { imageUrl: imageUrl || '' } }];"
+      },
+      "id": "normalize-image",
+      "name": "Normalize Image",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        910,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst raw = item.content && item.content[0] && item.content[0].text ? item.content[0].text : '';\nlet parsed;\ntry {\n  const cleaned = raw.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/i, '').trim();\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  parsed = { score: 0, feedback: raw || 'Could not parse quality result', approved: false };\n}\nreturn [{ json: parsed }];"
+      },
+      "id": "quality-result",
+      "name": "Quality Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        300
+      ]
     }
   ],
   "connections": {
     "Design Trigger": {
-      "main": [[{ "node": "Enhance Prompt", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Enhance Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Enhance Prompt": {
-      "main": [[{ "node": "Generate Image (NanoBanana)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Enhanced Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enhanced Prompt": {
+      "main": [
+        [
+          {
+            "node": "Image Provider",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Provider": {
+      "main": [
+        [
+          {
+            "node": "Generate Image (fal)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Image Provider Fallback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Provider Fallback": {
+      "main": [
+        [
+          {
+            "node": "Generate Image (NanoBanana)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Image (Pollinations)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image (fal)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Generate Image (NanoBanana)": {
-      "main": [[{ "node": "Quality Check", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Normalize Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image (Pollinations)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Image": {
+      "main": [
+        [
+          {
+            "node": "Quality Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Quality Check": {
-      "main": [[{ "node": "Save to Airtable", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Quality Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Result": {
+      "main": [
+        [
+          {
+            "node": "Save to Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Save to Airtable": {
-      "main": [[{ "node": "Notify Slack", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Notify Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -215,6 +473,6 @@
   },
   "meta": {
     "templateId": "pod-design-generation",
-    "description": "Generates AI designs with prompt enhancement and quality scoring"
+    "description": "Generates AI designs with prompt enhancement, fal.ai/NanoBanana provider switch, quality scoring and publishing"
   }
 }

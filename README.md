@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/n8n-1.x-FF6D5A?style=flat-square&logo=n8n&logoColor=white" alt="n8n">
   </a>
   <a href="#">
-    <img src="https://img.shields.io/badge/Claude-3.5%20Sonnet-6B5CE7?style=flat-square&logo=anthropic&logoColor=white" alt="Claude">
+    <img src="https://img.shields.io/badge/DeepSeek-Anthropic%20API-4D6BFE?style=flat-square" alt="DeepSeek">
   </a>
 </p>
 
@@ -206,13 +206,22 @@ nano .env
 
 **Required API Keys:**
 ```env
-ANTHROPIC_API_KEY=sk-ant-xxxxx      # Claude AI
-AIRTABLE_API_KEY=patxxxxx           # Airtable
-AIRTABLE_BASE_ID=appxxxxx           # Airtable Base
-SLACK_BOT_TOKEN=xoxb-xxxxx          # Slack Bot
-PRINTIFY_API_KEY=xxxxx              # Printify
-NANOBANANA_API_KEY=xxxxx            # Design Generation (or OPENAI_API_KEY)
+ANTHROPIC_API_KEY=sk-xxxxx                  # DeepSeek/Anthropic-compatible API
+ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+ANTHROPIC_MODEL=deepseek-chat
+AIRTABLE_API_KEY=patxxxxx                   # Airtable
+AIRTABLE_BASE_ID=appxxxxx                   # Airtable Base
+SLACK_BOT_TOKEN=xoxb-xxxxx                  # Slack Bot
+PRINTIFY_API_KEY=xxxxx                      # Printify
+IMAGE_PROVIDER=fal                          # fal (default), nanobanana, or pollinations
+FAL_KEY=xxxxx                               # fal.ai
+FAL_MODEL=fal-ai/flux/schnell
+NANOBANANA_API_KEY=xxxxx                    # fallback when IMAGE_PROVIDER=nanobanana
 ```
+
+Anthropic calls use `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL`. Image generation defaults to fal.ai; set `IMAGE_PROVIDER=nanobanana` for Gemini or `IMAGE_PROVIDER=pollinations` for the keyless fallback.
+
+In n8n, create an Anthropic credential with the DeepSeek key and Base URL `https://api.deepseek.com/anthropic` for the design workflow. For agent tool calls, create an OpenAI credential with the same key and Base URL `https://api.deepseek.com/v1`, then select it on the `DeepSeek Model` node.
 
 ### ③ Start n8n
 
@@ -222,9 +231,8 @@ docker run -it --rm \
   --name n8n \
   -p 5678:5678 \
   -v ~/.n8n:/home/node/.n8n \
-  -e N8N_BASIC_AUTH_ACTIVE=true \
-  -e N8N_BASIC_AUTH_USER=admin \
-  -e N8N_BASIC_AUTH_PASSWORD=password \
+  --env-file .env \
+  -e N8N_BLOCK_ENV_ACCESS_IN_NODE=false \
   n8nio/n8n
 ```
 

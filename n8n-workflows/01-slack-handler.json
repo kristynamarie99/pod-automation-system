@@ -28,11 +28,12 @@
     {
       "parameters": {
         "rules": {
-          "rules": [
+          "values": [
             {
               "outputKey": "generate",
               "conditions": {
-                "options": { "caseSensitive": false },
+                "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+                "combinator": "and",
                 "conditions": [
                   {
                     "leftValue": "={{ $json.action }}",
@@ -45,7 +46,8 @@
             {
               "outputKey": "status",
               "conditions": {
-                "options": { "caseSensitive": false },
+                "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+                "combinator": "and",
                 "conditions": [
                   {
                     "leftValue": "={{ $json.action }}",
@@ -58,7 +60,8 @@
             {
               "outputKey": "approve",
               "conditions": {
-                "options": { "caseSensitive": false },
+                "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+                "combinator": "and",
                 "conditions": [
                   {
                     "leftValue": "={{ $json.action }}",

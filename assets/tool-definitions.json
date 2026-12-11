@@ -347,7 +347,7 @@
   "metadata": {
     "version": "1.0.0",
     "last_updated": "2024-12",
-    "compatible_models": ["claude-3-5-sonnet-20241022", "claude-3-opus-20240229"],
+    "compatible_models": ["deepseek-chat"],
     "n8n_version": "1.x"
   }
 }
