@@ -23,7 +23,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"file_name\": \"design_{{ $json.design_id }}.png\",\n  \"url\": \"{{ $json.image_url }}\"\n}",
+        "jsonBody": "{\n  \"file_name\": \"design_{{ $json.body.design_id }}.png\",\n  \"url\": \"{{ $json.body.image_url }}\"\n}",
         "options": {}
       },
       "id": "upload-to-printify",
@@ -33,7 +33,7 @@
       "position": [470, 300],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "printify-api",
+          "id": "PfnDMwCqvONR0Yjm",
           "name": "Printify API"
         }
       }
@@ -46,7 +46,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"title\": \"{{ $json.title }}\",\n  \"description\": \"{{ $json.description }}\",\n  \"blueprint_id\": {{ $json.blueprint_id }},\n  \"print_provider_id\": {{ $json.print_provider_id }},\n  \"variants\": [\n    {\n      \"id\": {{ $json.variant_id }},\n      \"price\": {{ $json.price }},\n      \"is_enabled\": true\n    }\n  ],\n  \"print_areas\": [\n    {\n      \"variant_ids\": [{{ $json.variant_id }}],\n      \"placeholders\": [\n        {\n          \"position\": \"front\",\n          \"images\": [\n            {\n              \"id\": \"{{ $('Upload Image to Printify').item.json.id }}\",\n              \"x\": 0.5,\n              \"y\": 0.5,\n              \"scale\": 1,\n              \"angle\": 0\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
+        "jsonBody": "{\n  \"title\": \"{{ $('Printify Trigger').item.json.body.title }}\",\n  \"description\": \"{{ $('Printify Trigger').item.json.body.description }}\",\n  \"blueprint_id\": {{ $('Printify Trigger').item.json.body.blueprint_id }},\n  \"print_provider_id\": {{ $('Printify Trigger').item.json.body.print_provider_id }},\n  \"variants\": [\n    {\n      \"id\": {{ $('Printify Trigger').item.json.body.variant_id }},\n      \"price\": {{ $('Printify Trigger').item.json.body.price }},\n      \"is_enabled\": true\n    }\n  ],\n  \"print_areas\": [\n    {\n      \"variant_ids\": [{{ $('Printify Trigger').item.json.body.variant_id }}],\n      \"placeholders\": [\n        {\n          \"position\": \"front\",\n          \"images\": [\n            {\n              \"id\": \"{{ $('Upload Image to Printify').item.json.id }}\",\n              \"x\": 0.5,\n              \"y\": 0.5,\n              \"scale\": 1,\n              \"angle\": 0\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}",
         "options": {}
       },
       "id": "create-product",
@@ -56,7 +56,7 @@
       "position": [690, 300],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "printify-api",
+          "id": "PfnDMwCqvONR0Yjm",
           "name": "Printify API"
         }
       }
@@ -79,24 +79,36 @@
       "position": [910, 300],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "printify-api",
+          "id": "PfnDMwCqvONR0Yjm",
           "name": "Printify API"
         }
       }
     },
     {
       "parameters": {
+        "authentication": "airtableTokenApi",
+        "resource": "record",
         "operation": "update",
-        "baseId": "={{ $env.AIRTABLE_BASE_ID }}",
-        "tableId": "Products",
-        "recordId": "={{ $('Printify Trigger').item.json.product_record_id }}",
-        "fieldsUi": {
-          "fieldValues": [
-            { "fieldName": "printify_id", "fieldValue": "={{ $('Create Printify Product').item.json.id }}" },
-            { "fieldName": "status", "fieldValue": "published" },
-            { "fieldName": "published_at", "fieldValue": "={{ new Date().toISOString() }}" }
-          ]
-        }
+        "base": {
+          "mode": "id",
+          "value": "={{ $env.AIRTABLE_BASE_ID }}"
+        },
+        "table": {
+          "mode": "id",
+          "value": "tblfLwLHK3jjQRKme"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Printify Trigger').item.json.product_record_id }}",
+            "printify_id": "={{ $('Create Printify Product').item.json.id }}",
+            "status": "published",
+            "published_at": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": ["id"],
+          "schema": []
+        },
+        "options": {}
       },
       "id": "update-airtable",
       "name": "Update Airtable",
@@ -105,7 +117,7 @@
       "position": [1130, 300],
       "credentials": {
         "airtableTokenApi": {
-          "id": "airtable-credentials",
+          "id": "1viJXym0F2Db5ZMK",
           "name": "Airtable Token"
         }
       }

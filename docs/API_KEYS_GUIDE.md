@@ -59,11 +59,11 @@ Key Format: sk-ant-api03-xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ### Doğrulama
 
 ```bash
-curl https://api.anthropic.com/v1/messages \
-  -H "x-api-key: YOUR_API_KEY" \
+curl "$ANTHROPIC_BASE_URL/v1/messages" \
+  -H "x-api-key: $ANTHROPIC_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "content-type: application/json" \
-  -d '{"model":"claude-3-5-sonnet-20241022","max_tokens":10,"messages":[{"role":"user","content":"Hi"}]}'
+  -d "{\"model\":\"$ANTHROPIC_MODEL\",\"max_tokens\":10,\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
 ```
 
 ---

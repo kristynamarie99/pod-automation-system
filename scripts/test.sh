@@ -48,13 +48,16 @@ test_api() {
 
 # Test Anthropic API
 if [ ! -z "$ANTHROPIC_API_KEY" ]; then
-    echo -n "Testing Anthropic API... "
+    ANTHROPIC_BASE_URL="${ANTHROPIC_BASE_URL:-https://api.deepseek.com/anthropic}"
+    ANTHROPIC_BASE_URL="${ANTHROPIC_BASE_URL%/}"
+    ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-deepseek-chat}"
+    echo -n "Testing Anthropic-compatible API ($ANTHROPIC_MODEL)... "
     response=$(curl -s -o /dev/null -w "%{http_code}" \
         -H "x-api-key: $ANTHROPIC_API_KEY" \
         -H "anthropic-version: 2023-06-01" \
-        "https://api.anthropic.com/v1/messages" \
+        "$ANTHROPIC_BASE_URL/v1/messages" \
         -X POST \
-        -d '{"model":"claude-3-5-sonnet-20241022","max_tokens":10,"messages":[{"role":"user","content":"Hi"}]}' \
+        -d "{\"model\":\"$ANTHROPIC_MODEL\",\"max_tokens\":10,\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}" \
         -H "Content-Type: application/json" 2>/dev/null)
 
     if [ "$response" == "200" ]; then
@@ -65,13 +68,13 @@ if [ ! -z "$ANTHROPIC_API_KEY" ]; then
         TESTS_FAILED=$((TESTS_FAILED + 1))
     fi
 else
-    echo -e "${YELLOW}[SKIP]${NC} Anthropic API - No API key configured"
+    echo -e "${YELLOW}[SKIP]${NC} Anthropic-compatible API - No API key configured"
 fi
 
 # Test Airtable API
 if [ ! -z "$AIRTABLE_API_KEY" ] && [ ! -z "$AIRTABLE_BASE_ID" ]; then
     test_api "Airtable API" \
-        "https://api.airtable.com/v0/$AIRTABLE_BASE_ID" \
+        "https://api.airtable.com/v0/$AIRTABLE_BASE_ID/$AIRTABLE_TABLE_DESIGNS?maxRecords=1" \
         "Authorization: Bearer $AIRTABLE_API_KEY"
 else
     echo -e "${YELLOW}[SKIP]${NC} Airtable API - No credentials configured"

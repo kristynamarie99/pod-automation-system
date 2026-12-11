@@ -12,14 +12,18 @@
       "name": "Agent Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [250, 300],
+      "position": [
+        250,
+        300
+      ],
       "webhookId": "pod-ai-agent"
     },
     {
       "parameters": {
-        "model": "claude-3-5-sonnet-20241022",
+        "promptType": "define",
+        "text": "={{ $json.body.message || $json.body.chatInput || $json.body.text || $json.body.question }}",
         "options": {
-          "systemMessage": "You are POD Agent, an AI-powered assistant specialized in managing a Print-on-Demand business workflow. You help users create, manage, and publish products to Etsy through Printify.\n\nYou have access to these tools:\n1. generate_design - Create AI artwork\n2. approve_design - Approve/reject designs\n3. create_mockups - Generate product mockups\n4. generate_copy - Write product descriptions\n5. create_printify_product - Create Printify products\n6. publish_to_etsy - Publish to Etsy\n7. get_status - Check workflow status\n8. manage_airtable - Database operations\n9. handle_error - Error recovery\n\nBe concise and action-oriented. Confirm critical actions before executing.",
+          "systemMessage": "You are POD Agent, an AI-powered assistant for a Print-on-Demand workflow. You have two tools:\n1. Generate Design Tool - Start the design generation workflow with a prompt.\n2. Get Status Tool - Read one Airtable record from Designs, Products, or Queue.\n\nUse the exact tool names and only claim success when the tool returns data. Confirm before creating products or publishing to Etsy.",
           "maxTokens": 4096,
           "temperature": 0.7
         }
@@ -28,86 +32,163 @@
       "name": "AI Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 1.6,
-      "position": [470, 300]
+      "position": [
+        470,
+        300
+      ]
     },
     {
       "parameters": {
-        "toolDescription": "Generate a new design using AI. Input: { prompt: string, style?: string, colors?: string[] }",
-        "workflowId": "={{ $workflow.id }}",
-        "fields": {
-          "values": [
-            { "name": "prompt", "type": "string" },
-            { "name": "style", "type": "string" },
-            { "name": "colors", "type": "string" }
-          ]
-        }
+        "toolDescription": "Generate a new design through the POD design workflow. Send a JSON body with prompt (required), style, and colors.",
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/generate-design",
+        "authentication": "none",
+        "sendBody": true,
+        "specifyBody": "model"
       },
       "id": "tool-generate-design",
       "name": "Generate Design Tool",
-      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [470, 500]
+      "position": [
+        470,
+        500
+      ]
     },
     {
       "parameters": {
-        "toolDescription": "Get status of designs, products, or queue. Input: { entity_type: 'design'|'product'|'queue', entity_id?: string }",
-        "workflowId": "={{ $workflow.id }}",
-        "fields": {
+        "toolDescription": "Read one POD status record. table must be Designs, Products, or Queue; record_id must be the Airtable record ID.",
+        "method": "GET",
+        "url": "https://api.airtable.com/v0/appHRSMs1cNge0XX2/{table}/{record_id}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "airtableTokenApi",
+        "placeholderDefinitions": {
           "values": [
-            { "name": "entity_type", "type": "string" },
-            { "name": "entity_id", "type": "string" }
+            {
+              "name": "table",
+              "description": "One of: Designs, Products, Queue",
+              "type": "string"
+            },
+            {
+              "name": "record_id",
+              "description": "Airtable record ID",
+              "type": "string"
+            }
           ]
         }
       },
       "id": "tool-get-status",
       "name": "Get Status Tool",
-      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
       "typeVersion": 1.1,
-      "position": [670, 500]
+      "position": [
+        670,
+        500
+      ],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "1viJXym0F2Db5ZMK",
+          "name": "Airtable Token"
+        }
+      }
     },
     {
       "parameters": {
-        "model": "claude-3-5-sonnet-20241022"
+        "model": {
+          "mode": "id",
+          "value": "={{ $env.ANTHROPIC_MODEL || 'deepseek-chat' }}"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "temperature": 0.7,
+          "maxTokens": 4096
+        }
       },
       "id": "chat-model",
-      "name": "Claude Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.2,
-      "position": [250, 500],
+      "name": "DeepSeek Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        250,
+        500
+      ],
       "credentials": {
-        "anthropicApi": {
-          "id": "anthropic-credentials",
-          "name": "Anthropic API"
+        "openAiApi": {
+          "id": "dsDeepSeekApi001",
+          "name": "DeepSeek OpenAI API"
         }
       }
     },
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $json.userId }}"
+        "sessionKey": "={{ $('Agent Trigger').item.json.body.userId || $('Agent Trigger').item.json.body.channelId || 'pod-default' }}"
       },
       "id": "memory",
       "name": "Window Buffer Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.2,
-      "position": [350, 500]
+      "position": [
+        350,
+        500
+      ]
     }
   ],
   "connections": {
     "Agent Trigger": {
-      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
-    "Claude Model": {
-      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    "DeepSeek Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Window Buffer Memory": {
-      "ai_memory": [[{ "node": "AI Agent", "type": "ai_memory", "index": 0 }]]
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Generate Design Tool": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Get Status Tool": {
-      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -115,6 +196,6 @@
   },
   "meta": {
     "templateId": "pod-ai-agent",
-    "description": "Core AI Agent with Claude 3.5 Sonnet for processing natural language commands"
+    "description": "Core AI Agent via the Anthropic-compatible API (DeepSeek default)"
   }
 }

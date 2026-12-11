@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/n8n-1.x-FF6D5A?style=flat-square&logo=n8n&logoColor=white" alt="n8n">
   </a>
   <a href="#">
-    <img src="https://img.shields.io/badge/Claude-3.5%20Sonnet-6B5CE7?style=flat-square&logo=anthropic&logoColor=white" alt="Claude">
+    <img src="https://img.shields.io/badge/DeepSeek-Anthropic%20API-4D6BFE?style=flat-square" alt="DeepSeek">
   </a>
 </p>
 
@@ -206,13 +206,24 @@ nano .env
 
 **Required API Keys:**
 ```env
-ANTHROPIC_API_KEY=sk-ant-xxxxx      # Claude AI
-AIRTABLE_API_KEY=patxxxxx           # Airtable
-AIRTABLE_BASE_ID=appxxxxx           # Airtable Base
-SLACK_BOT_TOKEN=xoxb-xxxxx          # Slack Bot
-PRINTIFY_API_KEY=xxxxx              # Printify
-NANOBANANA_API_KEY=xxxxx            # Design Generation (or OPENAI_API_KEY)
+ANTHROPIC_API_KEY=sk-xxxxx                  # DeepSeek/Anthropic-compatible API
+ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic
+ANTHROPIC_MODEL=deepseek-chat
+AIRTABLE_API_KEY=patxxxxx                   # Airtable
+AIRTABLE_BASE_ID=appxxxxx                   # Airtable Base
+SLACK_BOT_TOKEN=xoxb-xxxxx                  # Slack Bot
+SLACK_WEBHOOK_SECRET=xxxxx                  # Shared secret for Slack slash commands
+N8N_PUBLIC_URL=https://your-public-host     # Public HTTPS URL used by Slack
+PRINTIFY_API_KEY=xxxxx                      # Printify
+IMAGE_PROVIDER=fal                          # fal (default), nanobanana, or pollinations
+FAL_KEY=xxxxx                               # fal.ai
+FAL_MODEL=fal-ai/flux/schnell
+NANOBANANA_API_KEY=xxxxx                    # fallback when IMAGE_PROVIDER=nanobanana
 ```
+
+Anthropic calls use `ANTHROPIC_BASE_URL` and `ANTHROPIC_MODEL`. Image generation defaults to fal.ai; set `IMAGE_PROVIDER=nanobanana` for Gemini or `IMAGE_PROVIDER=pollinations` for the keyless fallback.
+
+In n8n, create an Anthropic credential with the DeepSeek key and Base URL `https://api.deepseek.com/anthropic` for the design workflow. For agent tool calls, create an OpenAI credential with the same key and Base URL `https://api.deepseek.com/v1`, then select it on the `DeepSeek Model` node.
 
 ### ③ Start n8n
 
@@ -222,9 +233,8 @@ docker run -it --rm \
   --name n8n \
   -p 5678:5678 \
   -v ~/.n8n:/home/node/.n8n \
-  -e N8N_BASIC_AUTH_ACTIVE=true \
-  -e N8N_BASIC_AUTH_USER=admin \
-  -e N8N_BASIC_AUTH_PASSWORD=password \
+  --env-file .env \
+  -e N8N_BLOCK_ENV_ACCESS_IN_NODE=false \
   n8nio/n8n
 ```
 
@@ -255,13 +265,10 @@ n8n start
 
 1. Go to [api.slack.com/apps](https://api.slack.com/apps)
 2. Create new app → From manifest
-3. Add required scopes:
-   - `commands`
-   - `chat:write`
-   - `channels:history`
-   - `users:read`
-4. Create slash commands (`/generate`, `/status`, etc.)
-5. Install to workspace
+3. Add bot scopes: `commands`, `chat:write`, `channels:read`, `channels:join`
+4. Create slash commands `/pod-generate`, `/pod-status` and `/pod-help` with Request URL
+   `https://<public-host>/webhook/slack-commands?secret=<SLACK_WEBHOOK_SECRET>`
+5. Reinstall the app after changing scopes; Slack only applies new scopes after reinstall
 
 ### ⑦ Verify Setup
 
@@ -275,15 +282,13 @@ n8n start
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `/generate` | Create new AI design | `/generate sunset over mountains, warm colors` |
-| `/status` | Check workflow status | `/status design-123` |
-| `/list` | List items by status | `/list designs pending` |
-| `/approve` | Approve a design | `/approve design-123` |
-| `/reject` | Reject with feedback | `/reject design-123 "too busy"` |
-| `/mockup` | Generate mockups | `/mockup design-123 tshirt,mug` |
-| `/copy` | Generate product copy | `/copy design-123` |
-| `/publish` | Publish to Etsy | `/publish product-456` |
-| `/help` | Show all commands | `/help` |
+| `/pod-generate` | Create a new AI design | `/pod-generate sunset over mountains, warm colors` |
+| `/pod-status` | Check a POD design record | `/pod-status recX3UF7u7krjODof` |
+| `/pod-help` | Show POD agent help | `/pod-help` |
+
+Slack reserves `/generate`, `/status` and `/help`; the namespaced commands avoid that conflict.
+
+A Cloudflare quick tunnel gets a new hostname after a restart; update the Slack Request URL when `N8N_PUBLIC_URL` changes.
 
 ---
 
@@ -379,6 +384,7 @@ pod-automation-system/
 | [Contributing](CONTRIBUTING.md) | How to contribute |
 | [Changelog](CHANGELOG.md) | Version history |
 | [System Prompt](assets/system-prompt.md) | AI agent configuration |
+| [Design Style Guide](docs/DESIGN_STYLE_GUIDE.md) | Geometric Retro style rules, prompts and quality rubric |
 
 ---
 
