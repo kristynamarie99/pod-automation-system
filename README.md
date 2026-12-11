@@ -212,6 +212,8 @@ ANTHROPIC_MODEL=deepseek-chat
 AIRTABLE_API_KEY=patxxxxx                   # Airtable
 AIRTABLE_BASE_ID=appxxxxx                   # Airtable Base
 SLACK_BOT_TOKEN=xoxb-xxxxx                  # Slack Bot
+SLACK_WEBHOOK_SECRET=xxxxx                  # Shared secret for Slack slash commands
+N8N_PUBLIC_URL=https://your-public-host     # Public HTTPS URL used by Slack
 PRINTIFY_API_KEY=xxxxx                      # Printify
 IMAGE_PROVIDER=fal                          # fal (default), nanobanana, or pollinations
 FAL_KEY=xxxxx                               # fal.ai
@@ -263,13 +265,10 @@ n8n start
 
 1. Go to [api.slack.com/apps](https://api.slack.com/apps)
 2. Create new app → From manifest
-3. Add required scopes:
-   - `commands`
-   - `chat:write`
-   - `channels:history`
-   - `users:read`
-4. Create slash commands (`/generate`, `/status`, etc.)
-5. Install to workspace
+3. Add bot scopes: `commands`, `chat:write`, `channels:read`, `channels:join`
+4. Create slash commands `/pod-generate`, `/pod-status` and `/pod-help` with Request URL
+   `https://<public-host>/webhook/slack-commands?secret=<SLACK_WEBHOOK_SECRET>`
+5. Reinstall the app after changing scopes; Slack only applies new scopes after reinstall
 
 ### ⑦ Verify Setup
 
@@ -283,15 +282,13 @@ n8n start
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `/generate` | Create new AI design | `/generate sunset over mountains, warm colors` |
-| `/status` | Check workflow status | `/status design-123` |
-| `/list` | List items by status | `/list designs pending` |
-| `/approve` | Approve a design | `/approve design-123` |
-| `/reject` | Reject with feedback | `/reject design-123 "too busy"` |
-| `/mockup` | Generate mockups | `/mockup design-123 tshirt,mug` |
-| `/copy` | Generate product copy | `/copy design-123` |
-| `/publish` | Publish to Etsy | `/publish product-456` |
-| `/help` | Show all commands | `/help` |
+| `/pod-generate` | Create a new AI design | `/pod-generate sunset over mountains, warm colors` |
+| `/pod-status` | Check a POD design record | `/pod-status recX3UF7u7krjODof` |
+| `/pod-help` | Show POD agent help | `/pod-help` |
+
+Slack reserves `/generate`, `/status` and `/help`; the namespaced commands avoid that conflict.
+
+A Cloudflare quick tunnel gets a new hostname after a restart; update the Slack Request URL when `N8N_PUBLIC_URL` changes.
 
 ---
 

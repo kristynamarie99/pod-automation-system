@@ -12,73 +12,24 @@
       "name": "Slack Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [250, 300],
+      "position": [
+        250,
+        300
+      ],
       "webhookId": "slack-pod-commands"
     },
     {
       "parameters": {
-        "jsCode": "// Parse Slack command\nconst body = $input.first().json.body;\nconst command = body.command;\nconst text = body.text || '';\nconst userId = body.user_id;\nconst channelId = body.channel_id;\nconst responseUrl = body.response_url;\n\n// Parse command and arguments\nlet action = '';\nlet args = {};\n\nswitch(command) {\n  case '/generate':\n    action = 'generate_design';\n    args = { prompt: text };\n    break;\n  case '/status':\n    action = 'get_status';\n    args = { entity_id: text || 'all' };\n    break;\n  case '/approve':\n    action = 'approve_design';\n    args = { design_id: text, action: 'approve' };\n    break;\n  case '/reject':\n    action = 'approve_design';\n    const parts = text.split(' ');\n    args = { \n      design_id: parts[0], \n      action: 'reject',\n      feedback: parts.slice(1).join(' ')\n    };\n    break;\n  case '/mockup':\n    action = 'create_mockups';\n    const mockupParts = text.split(' ');\n    args = { \n      design_id: mockupParts[0],\n      product_types: mockupParts.slice(1)\n    };\n    break;\n  case '/publish':\n    action = 'publish_to_etsy';\n    args = { product_id: text };\n    break;\n  default:\n    action = 'help';\n}\n\nreturn {\n  action,\n  args,\n  userId,\n  channelId,\n  responseUrl,\n  rawCommand: command,\n  rawText: text\n};"
+        "jsCode": "const item = $input.first().json;\nconst q = item.query || {};\nif (q.secret !== $env.SLACK_WEBHOOK_SECRET) throw new Error('Invalid secret');\nconst body = item.body || {};\nconst command = body.command || '';\nconst text = body.text || '';\nlet action = 'help';\nlet args = {};\nif (command === '/generate' || command === '/pod-generate') { action = 'generate_design'; args = { prompt: text }; }\nif (command === '/status' || command === '/pod-status') { action = 'get_status'; args = { record_id: text }; }\nreturn { json: { action, args, userId: body.user_id, channelId: body.channel_id, responseUrl: body.response_url, rawCommand: command, rawText: text } };"
       },
       "id": "parse-command",
       "name": "Parse Command",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [470, 300]
-    },
-    {
-      "parameters": {
-        "rules": {
-          "values": [
-            {
-              "outputKey": "generate",
-              "conditions": {
-                "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
-                "combinator": "and",
-                "conditions": [
-                  {
-                    "leftValue": "={{ $json.action }}",
-                    "rightValue": "generate_design",
-                    "operator": { "type": "string", "operation": "equals" }
-                  }
-                ]
-              }
-            },
-            {
-              "outputKey": "status",
-              "conditions": {
-                "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
-                "combinator": "and",
-                "conditions": [
-                  {
-                    "leftValue": "={{ $json.action }}",
-                    "rightValue": "get_status",
-                    "operator": { "type": "string", "operation": "equals" }
-                  }
-                ]
-              }
-            },
-            {
-              "outputKey": "approve",
-              "conditions": {
-                "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
-                "combinator": "and",
-                "conditions": [
-                  {
-                    "leftValue": "={{ $json.action }}",
-                    "rightValue": "approve_design",
-                    "operator": { "type": "string", "operation": "equals" }
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      "id": "route-command",
-      "name": "Route Command",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3,
-      "position": [690, 300]
+      "position": [
+        470,
+        300
+      ]
     },
     {
       "parameters": {
@@ -90,21 +41,91 @@
       "name": "Immediate Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [910, 300]
+      "position": [
+        910,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/ai-agent",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {{ JSON.stringify($('Parse Command').item.json.action === 'generate_design' ? 'Genereer een POD-design met deze prompt: ' + $('Parse Command').item.json.args.prompt : 'Slack-commando: ' + $('Parse Command').item.json.rawCommand + ' ' + $('Parse Command').item.json.rawText) }},\n  \"userId\": {{ JSON.stringify($('Parse Command').item.json.userId) }},\n  \"channelId\": {{ JSON.stringify($('Parse Command').item.json.channelId) }}\n}",
+        "options": {}
+      },
+      "id": "agent-request",
+      "name": "Agent Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        690,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parse Command').item.json.responseUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"response_type\": \"ephemeral\",\n  \"text\": {{ JSON.stringify($json.output || $json.text || 'Verwerkt.') }}\n}",
+        "options": {}
+      },
+      "id": "slack-reply",
+      "name": "Slack Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        910,
+        300
+      ]
     }
   ],
   "connections": {
     "Slack Webhook": {
-      "main": [[{ "node": "Parse Command", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Parse Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Parse Command": {
-      "main": [[{ "node": "Route Command", "type": "main", "index": 0 }]]
-    },
-    "Route Command": {
       "main": [
-        [{ "node": "Immediate Response", "type": "main", "index": 0 }],
-        [{ "node": "Immediate Response", "type": "main", "index": 0 }],
-        [{ "node": "Immediate Response", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Immediate Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Immediate Response": {
+      "main": [
+        [
+          {
+            "node": "Agent Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Request": {
+      "main": [
+        [
+          {
+            "node": "Slack Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
