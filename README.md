@@ -384,6 +384,7 @@ pod-automation-system/
 | [Contributing](CONTRIBUTING.md) | How to contribute |
 | [Changelog](CHANGELOG.md) | Version history |
 | [System Prompt](assets/system-prompt.md) | AI agent configuration |
+| [Design Style Guide](docs/DESIGN_STYLE_GUIDE.md) | Geometric Retro style rules, prompts and quality rubric |
 
 ---
 
